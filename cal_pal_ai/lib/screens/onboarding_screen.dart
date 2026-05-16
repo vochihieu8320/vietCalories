@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -273,7 +274,7 @@ class _StepShell extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget child;
-  final String cta;
+  final String? cta;
   final VoidCallback? onCta;
   final VoidCallback? onBack;
   final bool disabled;
@@ -284,7 +285,7 @@ class _StepShell extends StatelessWidget {
     required this.title,
     this.subtitle,
     required this.child,
-    this.cta = 'Continue',
+    this.cta,
     this.onCta,
     this.onBack,
     this.disabled = false,
@@ -328,7 +329,11 @@ class _StepShell extends StatelessWidget {
                     child: const Icon(Icons.chevron_left, size: 24, color: AppColors.ink2),
                   ),
                 const SizedBox(width: 12),
-                Text('${stepIdx + 1} of 9',
+                Text(
+                    'onboarding.step_of'.tr(namedArgs: {
+                      'current': '${stepIdx + 1}',
+                      'total': '9',
+                    }),
                     style: AppText.body(
                         size: 13, weight: FontWeight.w600, color: AppColors.ink3)),
               ],
@@ -383,7 +388,7 @@ class _StepShell extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(cta),
+                  Text(cta ?? 'common.continue'.tr()),
                   const SizedBox(width: 6),
                   const Icon(Icons.chevron_right, size: 18, color: Colors.white),
                 ],
@@ -617,15 +622,14 @@ class _GenderStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final opts = <(Gender, String, String)>[
-      (Gender.male, 'Male', '♂️'),
-      (Gender.female, 'Female', '♀️'),
-      (Gender.other, 'Other · Prefer not to say', '⚧'),
+      (Gender.male, 'onboarding.gender.male'.tr(), '♂️'),
+      (Gender.female, 'onboarding.gender.female'.tr(), '♀️'),
+      (Gender.other, 'onboarding.gender.other'.tr(), '⚧'),
     ];
     return _StepShell(
       stepIdx: stepIdx,
-      title: "What's your gender?",
-      subtitle:
-          'Select your gender — we use this only to personalize your calorie burn estimate.',
+      title: 'onboarding.gender.title'.tr(),
+      subtitle: 'onboarding.gender.subtitle'.tr(),
       onBack: onBack,
       onCta: onNext,
       child: Column(
@@ -669,16 +673,21 @@ class _ActivityStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final opts = <(ActivityLevel, String, String, String)>[
-      (ActivityLevel.sedentary, 'Mostly sitting', 'Desk job, little exercise', '🛋️'),
-      (ActivityLevel.light, 'Lightly active', 'Some walking or 1–2 workouts / wk', '🚶'),
-      (ActivityLevel.moderate, 'Moderately active', '3–4 workouts / wk', '🏃'),
-      (ActivityLevel.very, 'Very active', 'Daily exercise or physical job', '💪'),
-      (ActivityLevel.extreme, 'Extremely active', 'Intense training + physical job', '🔥'),
+      (ActivityLevel.sedentary, 'onboarding.activity.sedentary_label'.tr(),
+          'onboarding.activity.sedentary_sub'.tr(), '🛋️'),
+      (ActivityLevel.light, 'onboarding.activity.light_label'.tr(),
+          'onboarding.activity.light_sub'.tr(), '🚶'),
+      (ActivityLevel.moderate, 'onboarding.activity.moderate_label'.tr(),
+          'onboarding.activity.moderate_sub'.tr(), '🏃'),
+      (ActivityLevel.very, 'onboarding.activity.very_label'.tr(),
+          'onboarding.activity.very_sub'.tr(), '💪'),
+      (ActivityLevel.extreme, 'onboarding.activity.extreme_label'.tr(),
+          'onboarding.activity.extreme_sub'.tr(), '🔥'),
     ];
     return _StepShell(
       stepIdx: stepIdx,
-      title: 'How active are you, really?',
-      subtitle: 'Be honest — walking the dog counts, just not a lot.',
+      title: 'onboarding.activity.title'.tr(),
+      subtitle: 'onboarding.activity.subtitle'.tr(),
       onBack: onBack,
       onCta: onNext,
       child: Column(
@@ -698,7 +707,10 @@ class _ActivityStep extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(o.$2,
-                            style: AppText.body(size: 16, weight: FontWeight.w600)),
+                            style: AppText.body(
+                                size: 16,
+                                weight: FontWeight.w600,
+                                color: isSelected ? AppColors.bg : AppColors.ink)),
                         const SizedBox(height: 2),
                         Text(o.$3,
                             style: AppText.body(
@@ -753,14 +765,14 @@ class _MeasureStep extends StatelessWidget {
     final weightUnit = isMetric ? 'kg' : 'lb';
     return _StepShell(
       stepIdx: stepIdx,
-      title: 'The numbers.',
-      subtitle: "We'll do the math so you don't have to.",
+      title: 'onboarding.measure.title'.tr(),
+      subtitle: 'onboarding.measure.subtitle'.tr(),
       onBack: onBack,
       onCta: onNext,
       child: Column(
         children: [
           _MeasureField(
-            label: 'HEIGHT',
+            label: 'onboarding.measure.height_label'.tr(),
             value: heightDisplay,
             unit: heightUnit,
             emoji: '📏',
@@ -775,7 +787,7 @@ class _MeasureStep extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _MeasureField(
-            label: 'CURRENT WEIGHT',
+            label: 'onboarding.measure.weight_label'.tr(),
             value: weightDisplay,
             unit: weightUnit,
             emoji: '⚖️',
@@ -795,13 +807,13 @@ class _MeasureStep extends StatelessWidget {
               AppChip(
                 active: isMetric,
                 onTap: () => onUnitChange(true),
-                child: const Text('Metric'),
+                child: Text('onboarding.measure.metric'.tr()),
               ),
               const SizedBox(width: 8),
               AppChip(
                 active: !isMetric,
                 onTap: () => onUnitChange(false),
-                child: const Text('Imperial'),
+                child: Text('onboarding.measure.imperial'.tr()),
               ),
             ],
           ),
@@ -897,279 +909,204 @@ Future<double?> _showDecimalPicker(
   required double min,
   required double max,
   required double initial,
-}) async {
-  // 0.1 step — represent as integer index for picker.
-  final minTenths = (min * 10).round();
-  final maxTenths = (max * 10).round();
-  final initialTenths = (initial * 10).round().clamp(minTenths, maxTenths);
-  int selected = initialTenths;
-  return showModalBottomSheet<double>(
-    context: context,
-    backgroundColor: AppColors.bg,
-    builder: (ctx) {
-      return SafeArea(
-        child: SizedBox(
-          height: 320,
-          child: Column(
-            children: [
-              _SheetHeader(
-                  title: title,
-                  onDone: () => Navigator.pop(ctx, selected / 10.0)),
-              Expanded(
-                child: CupertinoPicker(
-                  itemExtent: 40,
-                  scrollController: FixedExtentScrollController(
-                      initialItem: initialTenths - minTenths),
-                  onSelectedItemChanged: (i) => selected = minTenths + i,
-                  children: List.generate(
-                    maxTenths - minTenths + 1,
-                    (i) => Center(
-                      child: Text(
-                          '${((minTenths + i) / 10.0).toStringAsFixed(1)} $unit',
-                          style: AppText.num(size: 22, weight: FontWeight.w600)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+}) {
+  final minDisplay = min.toStringAsFixed(1);
+  final maxDisplay = max.toStringAsFixed(1);
+  return _showNumberInputDialog(
+    context,
+    title: title,
+    initialText: initial.toStringAsFixed(1),
+    hint: 'e.g. ${initial.toStringAsFixed(1)}',
+    suffixText: unit,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    errorMessage: 'Enter $minDisplay–$maxDisplay $unit',
+    parser: (raw) {
+      if (raw.isEmpty) return null;
+      final n = double.tryParse(raw);
+      if (n == null || n < min || n > max) return null;
+      return n;
     },
   );
 }
 
-/// Bottom sheet for typing height directly. Returns height in cm,
+/// Centered modal dialog for typing height directly. Returns height in cm,
 /// regardless of which unit system the user typed in.
 Future<double?> _showHeightInput(
   BuildContext context, {
   required bool isMetric,
   required double heightCm,
-}) async {
+}) {
   final initialText = isMetric
       ? heightCm.toStringAsFixed(0)
       : (heightCm / _cmPerIn).round().toString();
-  final controller = TextEditingController(text: initialText);
-  // Place the caret at the end so users can edit immediately.
-  controller.selection =
-      TextSelection.collapsed(offset: controller.text.length);
-  return showModalBottomSheet<double>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.bg,
-    builder: (ctx) {
-      String? errorText;
-      return StatefulBuilder(builder: (ctx, setSt) {
-        // Parse user input into cm. Imperial accepts "5'9", "5 ft 9", "5'9\"",
-        // or a plain number interpreted as total inches.
-        double? parseToCm() {
-          final raw = controller.text.trim();
-          if (raw.isEmpty) return null;
-          if (isMetric) {
-            final cm = double.tryParse(raw);
-            if (cm == null || cm < 100 || cm > 250) return null;
-            return cm;
-          }
-          final ftIn = RegExp(r'''^\s*(\d+)\s*[′'ft]+\s*(\d+)?\s*[″"in]*\s*$''')
-              .firstMatch(raw);
-          if (ftIn != null) {
-            final ft = int.parse(ftIn.group(1)!);
-            final inch = int.parse(ftIn.group(2) ?? '0');
-            final totalIn = ft * 12 + inch;
-            if (totalIn < 40 || totalIn > 98) return null;
-            return totalIn * _cmPerIn;
-          }
-          final inches = double.tryParse(raw);
-          if (inches == null || inches < 40 || inches > 98) return null;
-          return inches * _cmPerIn;
-        }
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Height',
-                      style: AppText.body(size: 16, weight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType: TextInputType.text,
-                    decoration: InputDecoration(
-                      hintText: isMetric ? 'e.g. 175' : "e.g. 5'9 or 69",
-                      suffixText: isMetric ? 'cm' : 'in / ft\'in',
-                      errorText: errorText,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) {
-                      if (errorText != null) setSt(() => errorText = null);
-                    },
-                    onSubmitted: (_) {
-                      final v = parseToCm();
-                      if (v == null) {
-                        setSt(() => errorText = isMetric
-                            ? 'Enter 100–250 cm'
-                            : "Enter 40–98 in (or 3'4 – 8'2)");
-                      } else {
-                        Navigator.pop(ctx, v);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    variant: ButtonVariant.green,
-                    size: ButtonSize.md,
-                    fullWidth: true,
-                    onPressed: () {
-                      final v = parseToCm();
-                      if (v == null) {
-                        setSt(() => errorText = isMetric
-                            ? 'Enter 100–250 cm'
-                            : "Enter 40–98 in (or 3'4 – 8'2)");
-                      } else {
-                        Navigator.pop(ctx, v);
-                      }
-                    },
-                    child: const Text('Done'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      });
-    },
+  // Imperial accepts "5'9", "5 ft 9", "5'9\"", or a plain number = total inches.
+  double? parseToCm(String raw) {
+    if (raw.isEmpty) return null;
+    if (isMetric) {
+      final cm = double.tryParse(raw);
+      if (cm == null || cm < 100 || cm > 250) return null;
+      return cm;
+    }
+    final ftIn = RegExp(r'''^\s*(\d+)\s*[′'ft]+\s*(\d+)?\s*[″"in]*\s*$''')
+        .firstMatch(raw);
+    if (ftIn != null) {
+      final ft = int.parse(ftIn.group(1)!);
+      final inch = int.parse(ftIn.group(2) ?? '0');
+      final totalIn = ft * 12 + inch;
+      if (totalIn < 40 || totalIn > 98) return null;
+      return totalIn * _cmPerIn;
+    }
+    final inches = double.tryParse(raw);
+    if (inches == null || inches < 40 || inches > 98) return null;
+    return inches * _cmPerIn;
+  }
+  return _showNumberInputDialog(
+    context,
+    title: 'onboarding.measure.height_modal_title'.tr(),
+    initialText: initialText,
+    hint: isMetric
+        ? 'onboarding.measure.height_hint_metric'.tr()
+        : 'onboarding.measure.height_hint_imperial'.tr(),
+    suffixText: isMetric ? 'cm' : 'in / ft\'in',
+    keyboardType: TextInputType.text,
+    errorMessage: isMetric
+        ? 'onboarding.measure.height_error_metric'.tr()
+        : 'onboarding.measure.height_error_imperial'.tr(),
+    parser: parseToCm,
   );
 }
 
-/// Bottom sheet for typing weight directly. Returns weight in kg,
+/// Centered modal dialog for typing weight directly. Returns weight in kg,
 /// regardless of which unit system the user typed in.
 Future<double?> _showWeightInput(
   BuildContext context, {
   required bool isMetric,
   required double weightKg,
-}) async {
+}) {
   final initialText = isMetric
       ? weightKg.toStringAsFixed(1)
       : (weightKg / _kgPerLb).toStringAsFixed(1);
+  // Imperial range: 30 kg ≈ 66 lb · 300 kg ≈ 661 lb.
+  double? parseToKg(String raw) {
+    if (raw.isEmpty) return null;
+    final n = double.tryParse(raw);
+    if (n == null) return null;
+    if (isMetric) {
+      if (n < 30 || n > 300) return null;
+      return n;
+    }
+    if (n < 66 || n > 661) return null;
+    return n * _kgPerLb;
+  }
+  return _showNumberInputDialog(
+    context,
+    title: 'onboarding.measure.weight_modal_title'.tr(),
+    initialText: initialText,
+    hint: isMetric
+        ? 'onboarding.measure.weight_hint_metric'.tr()
+        : 'onboarding.measure.weight_hint_imperial'.tr(),
+    suffixText: isMetric ? 'kg' : 'lb',
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    errorMessage: isMetric
+        ? 'onboarding.measure.weight_error_metric'.tr()
+        : 'onboarding.measure.weight_error_imperial'.tr(),
+    parser: parseToKg,
+  );
+}
+
+/// Centered modal-dialog helper used by every numeric input in onboarding
+/// (height, current weight, goal weight). Keeps the look consistent: title
+/// at top, single TextField with suffix, Cancel + Done at the bottom.
+Future<double?> _showNumberInputDialog(
+  BuildContext context, {
+  required String title,
+  required String initialText,
+  required String hint,
+  required String suffixText,
+  required TextInputType keyboardType,
+  required String errorMessage,
+  required double? Function(String raw) parser,
+}) async {
   final controller = TextEditingController(text: initialText);
   controller.selection =
       TextSelection.collapsed(offset: controller.text.length);
-  return showModalBottomSheet<double>(
+  return showDialog<double>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.bg,
+    barrierDismissible: true,
     builder: (ctx) {
       String? errorText;
       return StatefulBuilder(builder: (ctx, setSt) {
-        double? parseToKg() {
-          final raw = controller.text.trim();
-          if (raw.isEmpty) return null;
-          final n = double.tryParse(raw);
-          if (n == null) return null;
-          if (isMetric) {
-            if (n < 30 || n > 300) return null;
-            return n;
+        void submit() {
+          final v = parser(controller.text.trim());
+          if (v == null) {
+            setSt(() => errorText = errorMessage);
+          } else {
+            Navigator.pop(ctx, v);
           }
-          // Imperial: lb. 30 kg ≈ 66 lb · 300 kg ≈ 661 lb.
-          if (n < 66 || n > 661) return null;
-          return n * _kgPerLb;
         }
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Current weight',
-                      style: AppText.body(size: 16, weight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      hintText: isMetric ? 'e.g. 75.2' : 'e.g. 165.8',
-                      suffixText: isMetric ? 'kg' : 'lb',
-                      errorText: errorText,
-                      border: const OutlineInputBorder(),
+        return Dialog(
+          backgroundColor: AppColors.bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title,
+                    style: AppText.body(size: 18, weight: FontWeight.w700)),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: keyboardType,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    suffixText: suffixText,
+                    errorText: errorText,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    if (errorText != null) setSt(() => errorText = null);
+                  },
+                  onSubmitted: (_) => submit(),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppButton(
+                        variant: ButtonVariant.outline,
+                        size: ButtonSize.md,
+                        fullWidth: true,
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Cancel'),
+                      ),
                     ),
-                    onChanged: (_) {
-                      if (errorText != null) setSt(() => errorText = null);
-                    },
-                    onSubmitted: (_) {
-                      final v = parseToKg();
-                      if (v == null) {
-                        setSt(() => errorText = isMetric
-                            ? 'Enter 30–300 kg'
-                            : 'Enter 66–661 lb');
-                      } else {
-                        Navigator.pop(ctx, v);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    variant: ButtonVariant.green,
-                    size: ButtonSize.md,
-                    fullWidth: true,
-                    onPressed: () {
-                      final v = parseToKg();
-                      if (v == null) {
-                        setSt(() => errorText = isMetric
-                            ? 'Enter 30–300 kg'
-                            : 'Enter 66–661 lb');
-                      } else {
-                        Navigator.pop(ctx, v);
-                      }
-                    },
-                    child: const Text('Done'),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppButton(
+                        variant: ButtonVariant.green,
+                        size: ButtonSize.md,
+                        fullWidth: true,
+                        onPressed: submit,
+                        child: const Text('Done'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         );
       });
     },
   );
-}
-
-class _SheetHeader extends StatelessWidget {
-  final String title;
-  final VoidCallback onDone;
-  const _SheetHeader({required this.title, required this.onDone});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(title,
-                style: AppText.body(size: 16, weight: FontWeight.w700)),
-          ),
-          TextButton(
-            onPressed: onDone,
-            child: Text('Done',
-                style: AppText.body(
-                    size: 15,
-                    weight: FontWeight.w700,
-                    color: AppColors.greenDeep)),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // ─── DOB ──
@@ -1197,8 +1134,8 @@ class _DobStep extends StatelessWidget {
     final maxYear = DateTime.now().year;
     return _StepShell(
       stepIdx: stepIdx,
-      title: "When's your birthday?",
-      subtitle: 'Age affects your baseline metabolic rate.',
+      title: 'onboarding.dob.title'.tr(),
+      subtitle: 'onboarding.dob.subtitle'.tr(),
       onBack: onBack,
       onCta: onNext,
       disabled: errorMessage != null,
@@ -1252,9 +1189,9 @@ class _DobStep extends StatelessWidget {
             text: TextSpan(
               style: AppText.body(size: 13, color: AppColors.ink3),
               children: [
-                const TextSpan(text: "You're "),
+                TextSpan(text: 'onboarding.dob.youre_before'.tr()),
                 TextSpan(
-                  text: '$ageYears years old',
+                  text: '$ageYears${'onboarding.dob.youre_after'.tr()}',
                   style: AppText.body(
                       size: 13, weight: FontWeight.w700, color: AppColors.ink),
                 ),
@@ -1343,14 +1280,17 @@ class _GoalStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final opts = <(Goal, String, String, String, Color)>[
-      (Goal.lose, 'Drop some weight', 'Calorie deficit plan', '📉', AppColors.proteinSoft),
-      (Goal.maintain, 'Stay where I am', 'Hold current weight', '⚖️', AppColors.greenSoft),
-      (Goal.gain, 'Build muscle', 'Calorie surplus + protein', '💪', AppColors.fatSoft),
+      (Goal.lose, 'onboarding.goal.lose_label'.tr(),
+          'onboarding.goal.lose_sub'.tr(), '📉', AppColors.proteinSoft),
+      (Goal.maintain, 'onboarding.goal.maintain_label'.tr(),
+          'onboarding.goal.maintain_sub'.tr(), '⚖️', AppColors.greenSoft),
+      (Goal.gain, 'onboarding.goal.gain_label'.tr(),
+          'onboarding.goal.gain_sub'.tr(), '💪', AppColors.fatSoft),
     ];
     return _StepShell(
       stepIdx: stepIdx,
-      title: 'What are you here for?',
-      subtitle: 'You can change this anytime.',
+      title: 'onboarding.goal.title'.tr(),
+      subtitle: 'onboarding.goal.subtitle'.tr(),
       onBack: onBack,
       onCta: onNext,
       child: Column(
@@ -1379,7 +1319,10 @@ class _GoalStep extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(o.$2,
-                            style: AppText.body(size: 16, weight: FontWeight.w600)),
+                            style: AppText.body(
+                                size: 16,
+                                weight: FontWeight.w600,
+                                color: isSelected ? AppColors.bg : AppColors.ink)),
                         const SizedBox(height: 2),
                         Text(o.$3,
                             style: AppText.body(
@@ -1440,10 +1383,10 @@ class _TargetStep extends StatelessWidget {
     final isMaintain = goal == Goal.maintain;
     return _StepShell(
       stepIdx: stepIdx,
-      title: 'Where you headed?',
+      title: 'onboarding.target.title'.tr(),
       subtitle: isMaintain
-          ? "Maintain plan — we'll hold you at your current weight."
-          : "This is your goal weight. Don't stress — it's flexible.",
+          ? 'onboarding.target.subtitle_maintain'.tr()
+          : 'onboarding.target.subtitle_normal'.tr(),
       onBack: onBack,
       onCta: onNext,
       disabled: errorMessage != null,
@@ -1454,7 +1397,7 @@ class _TargetStep extends StatelessWidget {
             : () async {
                 final v = await _showDecimalPicker(
                   context,
-                  title: 'Goal weight',
+                  title: 'onboarding.target.modal_title'.tr(),
                   unit: 'kg',
                   min: pickerMin,
                   max: pickerMax,
@@ -1472,7 +1415,8 @@ class _TargetStep extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text('GOAL WEIGHT', style: AppText.caption(letterSpacing: 0.8)),
+              Text('onboarding.target.goal_label'.tr(),
+                  style: AppText.caption(letterSpacing: 0.8)),
               const SizedBox(height: 14),
               Text(targetWeightKg.toStringAsFixed(1),
                   style: AppText.display(
@@ -1482,7 +1426,10 @@ class _TargetStep extends StatelessWidget {
                       letterSpacing: -2,
                       height: 1)),
               const SizedBox(height: 4),
-              Text(isMaintain ? 'kilograms · locked to current' : 'kilograms · tap to change',
+              Text(
+                  isMaintain
+                      ? 'onboarding.target.locked_to_current'.tr()
+                      : 'onboarding.target.tap_to_change'.tr(),
                   style: AppText.body(size: 13, color: AppColors.ink2)),
               const SizedBox(height: 20),
               Container(
@@ -1495,7 +1442,7 @@ class _TargetStep extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _MiniStat(
-                        label: 'Current',
+                        label: 'onboarding.target.current'.tr(),
                         value: currentWeightKg.toStringAsFixed(1),
                         unit: 'kg',
                       ),
@@ -1503,7 +1450,7 @@ class _TargetStep extends StatelessWidget {
                     const Icon(Icons.chevron_right, size: 20, color: AppColors.ink3),
                     Expanded(
                       child: _MiniStat(
-                        label: 'Target',
+                        label: 'onboarding.target.target_field'.tr(),
                         value: targetWeightKg.toStringAsFixed(1),
                         unit: 'kg',
                         valueColor: AppColors.greenDeep,
@@ -1512,7 +1459,7 @@ class _TargetStep extends StatelessWidget {
                     const Icon(Icons.chevron_right, size: 20, color: AppColors.ink3),
                     Expanded(
                       child: _MiniStat(
-                        label: 'To go',
+                        label: 'onboarding.target.to_go'.tr(),
                         value: '$deltaSign${delta.toStringAsFixed(1)}',
                         unit: 'kg',
                         valueColor: deltaColor,
@@ -1600,20 +1547,25 @@ class _PaceStep extends StatelessWidget {
       targetWeightKg: targetWeightKg,
       dailyAdjustmentKcal: adj,
     );
-    return weeks == null ? 'no timeline' : '$weeks weeks to goal';
+    return weeks == null
+        ? 'onboarding.pace.no_timeline'.tr()
+        : 'onboarding.pace.weeks_to_goal'.tr(namedArgs: {'n': '$weeks'});
   }
 
   @override
   Widget build(BuildContext context) {
     final opts = <(Pace, String, String, String, bool)>[
-      (Pace.slowly, 'Easy does it', '0.25 kg / week', '🐢', false),
-      (Pace.steadily, 'Balanced', '0.5 kg / week · recommended', '🚶', true),
-      (Pace.aggressively, 'Full send', '1 kg / week · harder', '⚡', false),
+      (Pace.slowly, 'onboarding.pace.slowly_label'.tr(),
+          'onboarding.pace.slowly_sub'.tr(), '🐢', false),
+      (Pace.steadily, 'onboarding.pace.steadily_label'.tr(),
+          'onboarding.pace.steadily_sub'.tr(), '🚶', true),
+      (Pace.aggressively, 'onboarding.pace.aggressively_label'.tr(),
+          'onboarding.pace.aggressively_sub'.tr(), '⚡', false),
     ];
     return _StepShell(
       stepIdx: stepIdx,
-      title: 'How fast?',
-      subtitle: "Slow and steady sticks. Fast is harder, won't lie.",
+      title: 'onboarding.pace.title'.tr(),
+      subtitle: 'onboarding.pace.subtitle'.tr(),
       onBack: onBack,
       onCta: onNext,
       child: Column(
@@ -1636,10 +1588,17 @@ class _PaceStep extends StatelessWidget {
                         Row(
                           children: [
                             Text(o.$2,
-                                style: AppText.body(size: 16, weight: FontWeight.w600)),
+                                style: AppText.body(
+                                    size: 16,
+                                    weight: FontWeight.w600,
+                                    color: isSelected
+                                        ? AppColors.bg
+                                        : AppColors.ink)),
                             if (o.$5) ...[
                               const SizedBox(width: 6),
-                              const AppTag(text: 'Pick', color: TagColor.green),
+                              AppTag(
+                                  text: 'onboarding.pace.pick'.tr(),
+                                  color: TagColor.green),
                             ],
                           ],
                         ),
@@ -1698,16 +1657,19 @@ class _SummaryStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final macroPct = result.percentages;
     final timeline = result.weeksToGoal == null
-        ? 'Maintenance plan'
-        : 'Estimated ${result.weeksToGoal} weeks at ${_paceKgPerWeek(result.dailyAdjustmentKcal)} kg / week';
+        ? 'onboarding.summary.maintenance_plan'.tr()
+        : 'onboarding.summary.estimated_weeks'.tr(namedArgs: {
+            'weeks': '${result.weeksToGoal}',
+            'pace': _paceKgPerWeek(result.dailyAdjustmentKcal),
+          });
     final goalDate = result.weeksToGoal == null
         ? null
         : DateTime.now().add(Duration(days: result.weeksToGoal! * 7));
     return _StepShell(
       stepIdx: stepIdx,
-      title: "Here's your plan.",
-      subtitle: 'We built this from your answers. All tweakable later.',
-      cta: 'Looks good',
+      title: 'onboarding.summary.title'.tr(),
+      subtitle: 'onboarding.summary.subtitle'.tr(),
+      cta: 'onboarding.summary.cta'.tr(),
       onBack: onBack,
       onCta: onNext,
       child: Column(
@@ -1716,13 +1678,14 @@ class _SummaryStep extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                Text('DAILY TARGET', style: AppText.caption(letterSpacing: 1)),
+                Text('onboarding.summary.daily_target'.tr(),
+                    style: AppText.caption(letterSpacing: 1)),
                 const SizedBox(height: 6),
                 Text(_formatKcal(result.dailyTargetKcal),
                     style: AppText.display(
                         size: 56, weight: FontWeight.w600, letterSpacing: -1.5, height: 1)),
                 const SizedBox(height: 6),
-                Text('calories / day',
+                Text('onboarding.summary.calories_per_day'.tr(),
                     style: AppText.body(size: 14, color: AppColors.ink3)),
                 const SizedBox(height: 18),
                 Container(height: 1, color: AppColors.line),
@@ -1732,7 +1695,7 @@ class _SummaryStep extends StatelessWidget {
                     Expanded(
                       child: _MacroStat(
                         color: AppColors.protein,
-                        label: 'PROTEIN',
+                        label: 'onboarding.summary.macro_protein'.tr(),
                         value: '${result.proteinG}g',
                         pct: '${(macroPct.protein * 100).round()}%',
                       ),
@@ -1740,7 +1703,7 @@ class _SummaryStep extends StatelessWidget {
                     Expanded(
                       child: _MacroStat(
                         color: AppColors.carbs,
-                        label: 'CARBS',
+                        label: 'onboarding.summary.macro_carbs'.tr(),
                         value: '${result.carbsG}g',
                         pct: '${(macroPct.carbs * 100).round()}%',
                       ),
@@ -1748,7 +1711,7 @@ class _SummaryStep extends StatelessWidget {
                     Expanded(
                       child: _MacroStat(
                         color: AppColors.fat,
-                        label: 'FAT',
+                        label: 'onboarding.summary.macro_fat'.tr(),
                         value: '${result.fatG}g',
                         pct: '${(macroPct.fat * 100).round()}%',
                       ),
@@ -1767,27 +1730,28 @@ class _SummaryStep extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('THE MATH', style: AppText.caption(letterSpacing: 1)),
+                Text('onboarding.summary.the_math'.tr(),
+                    style: AppText.caption(letterSpacing: 1)),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: _BreakdownStat(
-                        label: 'BMR',
+                        label: 'onboarding.summary.bmr'.tr(),
                         value: _formatKcal(result.bmr),
                         unit: 'kcal',
                       ),
                     ),
                     Expanded(
                       child: _BreakdownStat(
-                        label: 'TDEE',
+                        label: 'onboarding.summary.tdee'.tr(),
                         value: _formatKcal(result.tdee),
                         unit: 'kcal',
                       ),
                     ),
                     Expanded(
                       child: _BreakdownStat(
-                        label: 'Adjust',
+                        label: 'onboarding.summary.adjust'.tr(),
                         value: result.dailyAdjustmentKcal == 0
                             ? '0'
                             : (result.dailyAdjustmentKcal > 0
@@ -1826,14 +1790,23 @@ class _SummaryStep extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Goal: ${result.dailyAdjustmentKcal == 0 ? 'Hold ${targetWeightKg.toStringAsFixed(1)} kg' : 'Reach ${targetWeightKg.toStringAsFixed(1)} kg'}',
+                      Text(
+                          (result.dailyAdjustmentKcal == 0
+                                  ? 'onboarding.summary.goal_hold'
+                                  : 'onboarding.summary.goal_reach')
+                              .tr(namedArgs: {
+                            'kg': targetWeightKg.toStringAsFixed(1),
+                          }),
                           style: AppText.body(size: 14, weight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Text(timeline,
                           style: AppText.body(size: 12, color: AppColors.ink3)),
                       if (goalDate != null) ...[
                         const SizedBox(height: 2),
-                        Text('Expected: ${_formatDate(goalDate)}',
+                        Text(
+                            'onboarding.summary.expected'.tr(namedArgs: {
+                              'date': _formatDate(goalDate),
+                            }),
                             style: AppText.body(
                                 size: 12,
                                 weight: FontWeight.w600,

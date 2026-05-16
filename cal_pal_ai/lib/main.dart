@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:app_links/app_links.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,9 @@ Future<void> main() async {
   // GoogleFonts.sora/dmSans throw and the affected Text widgets render invisibly.
   // With this flag false, GoogleFonts silently falls back to system fonts.
   GoogleFonts.config.allowRuntimeFetching = false;
+  // i18n: easy_localization loads JSON files from assets/translations/ and
+  // persists the chosen locale via SharedPreferences. Default is Vietnamese.
+  await EasyLocalization.ensureInitialized();
   await Supabase.initialize(
     url: supabaseUrl,
     anonKey: supabaseAnonKey,
@@ -59,7 +63,15 @@ Future<void> main() async {
     print('[DEEPLINK] received: $uri');
   });
 
-  runApp(const ProviderScope(child: CalPalApp()));
+  runApp(
+    EasyLocalization(
+      supportedLocales: const [Locale('vi'), Locale('en')],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('vi'),
+      startLocale: const Locale('vi'),
+      child: const ProviderScope(child: CalPalApp()),
+    ),
+  );
 }
 
 class CalPalApp extends StatelessWidget {
@@ -74,6 +86,9 @@ class CalPalApp extends StatelessWidget {
     return MaterialApp(
       title: appName,
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.bg,
         textTheme: GoogleFonts.dmSansTextTheme(),
@@ -288,7 +303,7 @@ class _RootScreenState extends ConsumerState<RootScreen> {
           // can drag it; on release it snaps to the nearest screen edge and
           // its position lives in [coachFabPositionProvider] for the rest
           // of the session.
-          if (_showBottomNav())
+          if (kAiChatEnabled && _showBottomNav())
             Consumer(
               builder: (ctx, ref, _) {
                 final pos = ref.watch(coachFabPositionProvider);

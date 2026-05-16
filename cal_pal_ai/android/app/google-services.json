@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "269344536629",
+    "project_id": "keepfitai",
+    "storage_bucket": "keepfitai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:269344536629:android:b862a4b9b46037421b997c",
+        "android_client_info": {
+          "package_name": "com.vietcalorie.cal_pal_ai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5hlbKg-fOmufkndD11ik5dQJ_XO_Vpa0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

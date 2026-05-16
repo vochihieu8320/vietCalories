@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/api_user.dart';
@@ -90,7 +91,7 @@ class ProfileScreen extends ConsumerWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 56, 20, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Profile',
+          Text('profile.title'.tr(),
               style: AppText.display(
                   size: 28, weight: FontWeight.w600, letterSpacing: -0.6)),
           const SizedBox(height: 2),
@@ -117,12 +118,14 @@ class ProfileScreen extends ConsumerWidget {
             // ── "Your rhythm" tappable card → opens Stats screen ─────
             _YourRhythmCard(onTap: onOpenStats),
             const SizedBox(height: 22),
-            Text('SETTINGS', style: AppText.caption(letterSpacing: 1)),
+            Text('profile.settings'.tr(),
+                style: AppText.caption(letterSpacing: 1)),
             const SizedBox(height: 10),
             _SettingsList(
               onOpenPlan: onOpenPlan,
               onOpenAccount: onOpenSettings,
               onOpenBadges: onOpenBadges,
+              onOpenLanguage: () => _showLanguagePicker(context),
               onOpenNotifications: () {},
               onOpenAbout: () {},
             ),
@@ -429,6 +432,7 @@ class _SettingsList extends StatelessWidget {
   final VoidCallback? onOpenPlan;
   final VoidCallback? onOpenAccount;
   final VoidCallback? onOpenBadges;
+  final VoidCallback? onOpenLanguage;
   final VoidCallback? onOpenNotifications;
   final VoidCallback? onOpenAbout;
 
@@ -436,20 +440,26 @@ class _SettingsList extends StatelessWidget {
     required this.onOpenPlan,
     required this.onOpenAccount,
     required this.onOpenBadges,
+    required this.onOpenLanguage,
     required this.onOpenNotifications,
     required this.onOpenAbout,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Current locale code → display name shown in the Language row subtitle.
+    final lang = context.locale.languageCode == 'vi'
+        ? 'language.vietnamese'.tr()
+        : 'language.english'.tr();
     // Plan goes first — it's the highest-touch row now that all editable
     // fields live behind it. Tuple shape: (icon, label, subtitle?, onTap).
     final rows = <(IconData, String, String?, VoidCallback?)>[
-      (Icons.tune_rounded, 'Plan', 'Edit your goals and macros', onOpenPlan),
-      (Icons.person_outline_rounded, 'Account', null, onOpenAccount),
-      (Icons.emoji_events_outlined, 'Badges', null, onOpenBadges),
-      (Icons.notifications_none_rounded, 'Notifications', null, onOpenNotifications),
-      (Icons.info_outline_rounded, 'About', null, onOpenAbout),
+      (Icons.tune_rounded, 'profile.plan'.tr(), 'profile.plan_subtitle'.tr(), onOpenPlan),
+      (Icons.person_outline_rounded, 'profile.account'.tr(), null, onOpenAccount),
+      (Icons.emoji_events_outlined, 'profile.badges'.tr(), null, onOpenBadges),
+      (Icons.language_rounded, 'language.title'.tr(), lang, onOpenLanguage),
+      (Icons.notifications_none_rounded, 'profile.notifications'.tr(), null, onOpenNotifications),
+      (Icons.info_outline_rounded, 'profile.about'.tr(), null, onOpenAbout),
     ];
     return Column(children: [
       for (var i = 0; i < rows.length; i++) ...[
@@ -534,6 +544,92 @@ class _SettingsRow extends StatelessWidget {
           ),
           const Icon(Icons.chevron_right, size: 18, color: AppColors.ink3),
         ]),
+      ),
+    );
+  }
+}
+
+/// Modal sheet with one row per supported language. Tapping a row calls
+/// [BuildContext.setLocale] (provided by easy_localization), which persists
+/// the choice and rebuilds the app with the new translations.
+void _showLanguagePicker(BuildContext context) {
+  final current = context.locale.languageCode;
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.bg,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+    ),
+    builder: (ctx) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('language.choose'.tr(),
+                  style: AppText.body(size: 18, weight: FontWeight.w700)),
+              const SizedBox(height: 14),
+              _LanguageOption(
+                label: 'language.vietnamese'.tr(),
+                selected: current == 'vi',
+                onTap: () async {
+                  await context.setLocale(const Locale('vi'));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+              const SizedBox(height: 8),
+              _LanguageOption(
+                label: 'language.english'.tr(),
+                selected: current == 'en',
+                onTap: () async {
+                  await context.setLocale(const Locale('en'));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _LanguageOption extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _LanguageOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.greenSoft : AppColors.card,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+              color: selected ? AppColors.green : AppColors.line),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: AppText.body(size: 15, weight: FontWeight.w600)),
+            ),
+            if (selected)
+              const Icon(Icons.check_rounded,
+                  size: 20, color: AppColors.greenDeep),
+          ],
+        ),
       ),
     );
   }

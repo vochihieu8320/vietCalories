@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
@@ -32,11 +33,11 @@ class BottomNav extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _navButton(NavTab.home, Icons.home_outlined, 'Home'),
-                _navButton(NavTab.diary, Icons.menu_book_outlined, 'Diary'),
+                _navButton(NavTab.home, Icons.home_outlined, 'nav.home'.tr()),
+                _navButton(NavTab.diary, Icons.menu_book_outlined, 'nav.diary'.tr()),
                 _centerButton(),
-                _navButton(NavTab.coach, Icons.chat_bubble_outline, 'Coach'),
-                _navButton(NavTab.profile, Icons.person_outline, 'Profile'),
+                _navButton(NavTab.coach, Icons.chat_bubble_outline, 'nav.coach'.tr()),
+                _navButton(NavTab.profile, Icons.person_outline, 'nav.profile'.tr()),
               ],
             ),
           ),

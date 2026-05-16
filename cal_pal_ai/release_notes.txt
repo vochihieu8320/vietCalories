@@ -1,0 +1,9 @@
+v1.0.1+2 — Onboarding bug fixes (P1)
+
+• Gender step: clearer wording ("What's your gender?" / "Select your gender").
+• Selected option subtitles are now readable on the dark fill (Activity / Goal / Pace steps).
+• Measure step: type your height & weight directly — no more long-scroll pickers. Imperial toggle now works (kg ↔ lb, cm ↔ ft'in").
+• Goal vs target weight: picker is now constrained per goal — Lose forces target < current, Gain forces target > current, Maintain locks target = current.
+• Summary screen: now shows BMR, TDEE, daily adjustment, and the expected date you'll reach your goal — so you can see exactly how the daily calorie target was computed.
+
+Backend: release builds talk to the EC2 API.

@@ -4,6 +4,8 @@ import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:easy_localization/easy_localization.dart';
+
 import '../models/analyze_result.dart';
 import '../services/analyze_service.dart';
 import '../theme/app_colors.dart';
@@ -45,6 +47,14 @@ class _PhotoConfirmScreenState extends ConsumerState<PhotoConfirmScreen>
   // Manual overrides — null means "follow portion × original".
   String? _nameOverride;
   int? _kcalOverride, _proteinOverride, _carbsOverride, _fatOverride;
+  // ── Scan-failure hint form ────────────────────────────────────────────
+  // When the first scan fails, the user can give the AI extra context
+  // (dish name, cuisine, free notes) and we retry. State stays around so
+  // a second failure keeps their inputs.
+  final TextEditingController _hintNameCtrl = TextEditingController();
+  final TextEditingController _hintNotesCtrl = TextEditingController();
+  String? _hintCuisine; // 'vietnamese' | 'other_asian' | 'western' | 'other'
+  bool _retrying = false;
   late final AnimationController _checkCtrl;
   OverlayEntry? _checkEntry;
 
@@ -61,23 +71,53 @@ class _PhotoConfirmScreenState extends ConsumerState<PhotoConfirmScreen>
   void dispose() {
     _checkEntry?.remove();
     _checkCtrl.dispose();
+    _hintNameCtrl.dispose();
+    _hintNotesCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _runAnalysis() async {
+  Future<void> _runAnalysis({
+    String? dishNameHint,
+    String? cuisineHint,
+    String? userNote,
+  }) async {
     try {
-      final res =
-          await ref.read(analyzeServiceProvider).analyzePhoto(widget.image);
+      final res = await ref.read(analyzeServiceProvider).analyzePhoto(
+            widget.image,
+            dishNameHint: dishNameHint,
+            cuisineHint: cuisineHint,
+            userNote: userNote,
+          );
       if (!mounted) return;
-      setState(() => _result = res);
+      setState(() {
+        _result = res;
+        _retrying = false;
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         setState(() => _barsArmed = true);
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() {
+        _error = '$e';
+        _retrying = false;
+      });
     }
+  }
+
+  Future<void> _retryWithHints() async {
+    final name = _hintNameCtrl.text.trim();
+    if (name.isEmpty) return;
+    setState(() {
+      _retrying = true;
+      _error = null;
+    });
+    await _runAnalysis(
+      dishNameHint: name,
+      cuisineHint: _hintCuisine,
+      userNote: _hintNotesCtrl.text,
+    );
   }
 
   // ── Effective values (override-aware) ─────────────────────────────────
@@ -358,7 +398,7 @@ class _PhotoConfirmScreenState extends ConsumerState<PhotoConfirmScreen>
                   onPressed: widget.onCancel, icon: const Icon(Icons.close)),
               const SizedBox(width: 8),
               Expanded(
-                  child: Text('Confirm meal',
+                  child: Text('photo.confirm_title'.tr(),
                       style: AppText.display(
                           size: 20, weight: FontWeight.w600))),
               if (_anyOverride)
@@ -395,18 +435,27 @@ class _PhotoConfirmScreenState extends ConsumerState<PhotoConfirmScreen>
                           child: _confidencePill(r.confidence)),
                   ]),
                   const SizedBox(height: 16),
-                  if (r == null && _error == null) ...[
+                  if (r == null && _error == null && !_retrying) ...[
                     // Branded mascot loader with rotating analysis copy so the
                     // 3-5s wait feels intentional, not blank.
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: MascotLoader(label: 'Analyzing your meal…'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: MascotLoader(label: 'photo.analyzing'.tr()),
+                    ),
+                  ] else if (r == null && _retrying) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: MascotLoader(label: 'photo.trying_again'.tr()),
                     ),
                   ] else if (_error != null)
-                    _errorBox(_error!, () {
-                      setState(() => _error = null);
-                      _runAnalysis();
-                    })
+                    _ScanFailedForm(
+                      nameCtrl: _hintNameCtrl,
+                      notesCtrl: _hintNotesCtrl,
+                      cuisine: _hintCuisine,
+                      onCuisineChange: (v) => setState(() => _hintCuisine = v),
+                      onRetry: _retryWithHints,
+                      onNewPhoto: widget.onCancel,
+                    )
                   else ...[
                     _ResultCard(
                       result: r!,
@@ -455,7 +504,10 @@ class _PhotoConfirmScreenState extends ConsumerState<PhotoConfirmScreen>
                               strokeWidth: 2.4,
                               valueColor:
                                   AlwaysStoppedAnimation(Colors.white)))
-                      : Text('Add to ${_capitalize(_meal)}',
+                      : Text(
+                          'photo.add_to_meal'.tr(namedArgs: {
+                            'meal': 'meal.${_meal == 'snack' ? 'snack' : _meal}'.tr(),
+                          }),
                           key: const ValueKey('label')),
                 ),
               ),
@@ -481,11 +533,11 @@ String _capitalize(String s) =>
 Widget _confidencePill(String confidence) {
   final (dot, bg, fg, label) = switch (confidence) {
     'high' => (AppColors.green, AppColors.greenSoft, AppColors.greenDeep,
-        'High confidence'),
+        'photo.confidence_high'.tr()),
     'medium' => (AppColors.fire2, AppColors.warningSoft, AppColors.warning,
-        'Medium confidence — double-check below'),
+        'photo.confidence_medium'.tr()),
     _ => (AppColors.danger, AppColors.dangerSoft, AppColors.danger,
-        'Low confidence — please verify'),
+        'photo.confidence_low'.tr()),
   };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -559,13 +611,13 @@ class _ResultCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Text('Portion size',
+        Text('photo.portion_size'.tr(),
             style: AppText.body(
                 size: 12, weight: FontWeight.w600, color: AppColors.ink3)),
         const SizedBox(height: 8),
         _portionSegmented(portion, onPortionChanged),
         const SizedBox(height: 6),
-        Text("Drag or tap to adjust. Edited values stay locked.",
+        Text('photo.portion_hint'.tr(),
             style: AppText.body(size: 12, color: AppColors.ink3)),
         const SizedBox(height: 14),
         Container(height: 1, color: AppColors.line),
@@ -579,7 +631,7 @@ class _ResultCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('Calories',
+                  Text('photo.calories'.tr(),
                       style: AppText.body(
                           size: 12,
                           weight: FontWeight.w600,
@@ -872,27 +924,150 @@ Widget _mealPicker(String value, ValueChanged<String> onChanged) {
   ]);
 }
 
-Widget _errorBox(String message, VoidCallback onRetry) {
-  return Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-        color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(AppRadius.md)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text("Couldn't analyze that photo",
-          style: AppText.body(
-              size: 14,
-              weight: FontWeight.w600,
-              color: AppColors.danger)),
-      const SizedBox(height: 6),
-      Text(message, style: AppText.body(size: 12, color: AppColors.ink2)),
-      const SizedBox(height: 10),
-      AppButton(
-          variant: ButtonVariant.green,
-          onPressed: onRetry,
-          child: const Text('Try again')),
-    ]),
-  );
+/// Friendly fallback shown when the AI couldn't detect the meal. Asks for a
+/// little context (name + cuisine + notes) and uses it to re-prompt the API.
+/// Inline — replaces the spot where the loader/result card would render, so
+/// the photo above stays visible while the user types.
+class _ScanFailedForm extends StatelessWidget {
+  final TextEditingController nameCtrl;
+  final TextEditingController notesCtrl;
+  final String? cuisine;
+  final ValueChanged<String?> onCuisineChange;
+  final Future<void> Function() onRetry;
+  final VoidCallback onNewPhoto;
+
+  const _ScanFailedForm({
+    required this.nameCtrl,
+    required this.notesCtrl,
+    required this.cuisine,
+    required this.onCuisineChange,
+    required this.onRetry,
+    required this.onNewPhoto,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('photo.scan_failed_title'.tr(),
+              style: AppText.body(
+                  size: 16,
+                  weight: FontWeight.w700,
+                  color: AppColors.ink)),
+          const SizedBox(height: 4),
+          Text(
+            'photo.scan_failed_sub'.tr(),
+            style: AppText.body(size: 13, color: AppColors.ink3, height: 1.35),
+          ),
+          const SizedBox(height: 16),
+          Text('photo.what_is_dish'.tr(),
+              style: AppText.body(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AppColors.ink2,
+                  letterSpacing: 0.2)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: nameCtrl,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              hintText: 'photo.dish_hint'.tr(),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('photo.cuisine_optional'.tr(),
+              style: AppText.body(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AppColors.ink2,
+                  letterSpacing: 0.2)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ('vietnamese', 'photo.cuisine_vn'.tr()),
+              ('other_asian', 'photo.cuisine_asian'.tr()),
+              ('western', 'photo.cuisine_western'.tr()),
+              ('other', 'photo.cuisine_other'.tr()),
+            ].map((o) {
+              final selected = cuisine == o.$1;
+              return GestureDetector(
+                onTap: () => onCuisineChange(selected ? null : o.$1),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.green : AppColors.card,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: selected ? AppColors.green : AppColors.line),
+                  ),
+                  child: Text(
+                    o.$2,
+                    style: AppText.body(
+                        size: 13,
+                        weight: FontWeight.w600,
+                        color: selected ? Colors.white : AppColors.ink),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
+          Text('photo.anything_else'.tr(),
+              style: AppText.body(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: AppColors.ink2,
+                  letterSpacing: 0.2)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: notesCtrl,
+            maxLines: 2,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              hintText: 'photo.notes_hint'.tr(),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 18),
+          // Listen to the name field so the submit button enables/disables
+          // live as the user types — no manual setState in the parent.
+          ListenableBuilder(
+            listenable: nameCtrl,
+            builder: (ctx, _) => AppButton(
+              variant: ButtonVariant.green,
+              size: ButtonSize.md,
+              fullWidth: true,
+              onPressed:
+                  nameCtrl.text.trim().isEmpty ? null : () => onRetry(),
+              child: Text('photo.retry_with_hints'.tr()),
+            ),
+          ),
+          const SizedBox(height: 8),
+          AppButton(
+            variant: ButtonVariant.outline,
+            size: ButtonSize.md,
+            fullWidth: true,
+            onPressed: onNewPhoto,
+            child: Text('photo.use_new_photo'.tr()),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // Local int picker (mirrors onboarding_screen.dart's _showIntPicker).

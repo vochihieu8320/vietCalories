@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,23 +33,29 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       child: Column(
         children: [
           _Header(onClose: widget.onClose),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AppSegmented(
-                value: _tab,
-                onChange: (v) => setState(() => _tab = v),
-                options: const [
-                  SegmentedOption(value: 'insights', label: 'Insights'),
-                  SegmentedOption(value: 'chat', label: 'Chat'),
-                ],
+          // Hide the segmented tab control entirely when AI chat is gated off —
+          // with only an Insights tab there's nothing to switch between.
+          if (kAiChatEnabled)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AppSegmented(
+                  value: _tab,
+                  onChange: (v) => setState(() => _tab = v),
+                  options: [
+                    SegmentedOption(
+                        value: 'insights',
+                        label: 'coach.insights_tab'.tr()),
+                    SegmentedOption(
+                        value: 'chat', label: 'coach.chat_tab'.tr()),
+                  ],
+                ),
               ),
             ),
-          ),
           Expanded(
             child: switch (_tab) {
-              'chat' => const _ChatTab(),
+              'chat' when kAiChatEnabled => const _ChatTab(),
               _ => const _InsightsTab(),
             },
           ),
@@ -95,7 +102,7 @@ class _Header extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('Your coach',
+                Text('coach.header_title'.tr(),
                     style: AppText.display(
                         size: 24, weight: FontWeight.w600, letterSpacing: -0.5)),
               ],
@@ -315,7 +322,7 @@ class _InsightsTab extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
-            'Tips for you',
+            'coach.tips_for_you'.tr(),
             style: AppText.caption(size: 11, letterSpacing: 1, color: AppColors.ink3),
           ),
         ),
@@ -350,16 +357,16 @@ class _WeeklySnapshotHero extends StatelessWidget {
     final String body;
     final String prompt;
     if (!hasEnough) {
-      headlinePrefix = 'Log a few more days';
+      headlinePrefix = 'coach.log_more_days'.tr();
       headlineHighlight = null;
-      body = 'A few more days of meals will unlock your weekly patterns.';
+      body = 'coach.log_more_body'.tr();
       prompt = 'How can I build a logging habit?';
     } else {
       final wd = stats.bestProteinWeekday!;
       final dayName = _weekdayPlural[wd]!;
       final best = stats.avgProtein[wd] ?? 0;
       final other = stats.avgProteinOtherDays(wd);
-      headlinePrefix = 'You ate best on ';
+      headlinePrefix = 'coach.ate_best_on'.tr();
       headlineHighlight = dayName;
       body = other > 0
           ? '$dayName protein averages ${best.toInt()}g vs. ${other.toInt()}g on other days. Wanna copy that rhythm?'
@@ -414,7 +421,7 @@ class _WeeklySnapshotHero extends StatelessWidget {
                         const Icon(Icons.auto_awesome, size: 11, color: _greenLight),
                         const SizedBox(width: 6),
                         Text(
-                          'WEEKLY SNAPSHOT',
+                          'coach.weekly_snapshot'.tr(),
                           style: AppText.body(
                             size: 10,
                             weight: FontWeight.w800,
@@ -464,23 +471,26 @@ class _WeeklySnapshotHero extends StatelessWidget {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  // Buttons.
-                  Row(
-                    children: [
-                      AppButton(
-                        variant: ButtonVariant.green,
-                        size: ButtonSize.sm,
-                        onPressed: () => _openChat(context, prompt: prompt),
-                        child: Text(hasEnough ? 'Show me how' : 'Log a meal'),
-                      ),
-                      const SizedBox(width: 8),
-                      _GhostLightButton(
-                        label: 'Dismiss',
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
+                  // Hero CTAs ("Show me how" / "Log a meal") open the AI chat
+                  // sheet, so they're hidden when chat is gated off.
+                  if (kAiChatEnabled) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        AppButton(
+                          variant: ButtonVariant.green,
+                          size: ButtonSize.sm,
+                          onPressed: () => _openChat(context, prompt: prompt),
+                          child: Text(hasEnough ? 'Show me how' : 'Log a meal'),
+                        ),
+                        const SizedBox(width: 8),
+                        _GhostLightButton(
+                          label: 'coach.dismiss'.tr(),
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -558,19 +568,19 @@ class _StatStrip extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: _StatCard(
-          label: 'Avg kcal',
+          label: 'coach.stat_avg_kcal'.tr(),
           value: has ? _fmtThousands(cur.avgKcal.round()) : '—',
           trend: _trend(cur.avgKcal, prior.avgKcal, hasPrior, 'pct', '%'),
         )),
         const SizedBox(width: 8),
         Expanded(child: _StatCard(
-          label: 'Protein',
+          label: 'coach.stat_protein'.tr(),
           value: has ? '${cur.avgProtein.round()}g' : '—',
           trend: _trend(cur.avgProtein, prior.avgProtein, hasPrior, 'delta', 'g'),
         )),
         const SizedBox(width: 8),
         Expanded(child: _StatCard(
-          label: 'Adherence',
+          label: 'coach.stat_adherence'.tr(),
           value: has ? '${(cur.adherence * 100).round()}%' : '—',
           trend: _trend(cur.adherence * 100, prior.adherence * 100, hasPrior, 'delta', '%'),
         )),
@@ -663,9 +673,11 @@ class _TipsList extends StatelessWidget {
   };
 
   _TipData _win(String title, String body) =>
-      _TipData(kind: _TipKind.win, icon: Icons.bolt, tag: 'Win', title: title, body: body);
+      _TipData(kind: _TipKind.win, icon: Icons.bolt, tag: 'coach.tag_win'.tr(),
+          title: title, body: body);
   _TipData _watch(String title, String body, {String? actionLabel, String? prompt}) =>
-      _TipData(kind: _TipKind.watch, icon: Icons.warning_amber_rounded, tag: 'Watch',
+      _TipData(kind: _TipKind.watch, icon: Icons.warning_amber_rounded,
+          tag: 'coach.tag_watch'.tr(),
           title: title, body: body, actionLabel: actionLabel, prompt: prompt);
 
   List<_TipData> _build() {
@@ -718,10 +730,10 @@ class _TipsList extends StatelessWidget {
     }
 
     // Action tip — concrete swap suggestion.
-    tips.add(const _TipData(
+    tips.add(_TipData(
       kind: _TipKind.action,
       icon: Icons.restaurant_menu,
-      tag: 'Try',
+      tag: 'coach.tag_try'.tr(),
       title: 'Swap rice for greens at dinner',
       body: 'Half the rice, double the rau muống — keeps the meal full but trims ~150 kcal.',
       actionLabel: 'Try it',
@@ -795,7 +807,11 @@ class _TipCard extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                if (tip.actionLabel != null && tip.prompt != null) ...[
+                // Tip action chips ("Plan it" / "Show how" / "Try it") all
+                // open the AI chat sheet, so they're hidden when chat is off.
+                if (kAiChatEnabled &&
+                    tip.actionLabel != null &&
+                    tip.prompt != null) ...[
                   const SizedBox(height: 10),
                   Align(
                     alignment: Alignment.centerLeft,

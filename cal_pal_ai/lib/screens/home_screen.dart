@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../branding.dart';
 import '../data/mock_data.dart';
 import '../models/meal_record.dart';
@@ -48,7 +49,7 @@ String _aiTipText({
   final caloriesShort = targetCalories - todayCalories;
 
   if (todayCalories == 0) {
-    return 'Nothing logged yet. Snap your first meal to get started.';
+    return 'home.nothing_logged'.tr();
   }
   if (proteinShort > 30) {
     return "You're ${proteinShort}g short on protein. Grab some chicken or tofu next.";
@@ -165,7 +166,7 @@ class HomeScreen extends ConsumerWidget {
                         text: TextSpan(
                           style: AppText.display(size: 30, weight: FontWeight.w600, height: 1.1),
                           children: [
-                            const TextSpan(text: 'Hey '),
+                            TextSpan(text: 'home.greeting_before'.tr()),
                             TextSpan(
                               text: firstName,
                               style: AppText.display(
@@ -174,7 +175,7 @@ class HomeScreen extends ConsumerWidget {
                                   color: AppColors.greenDeep,
                                   height: 1.1),
                             ),
-                            const TextSpan(text: '. Nice start.'),
+                            TextSpan(text: 'home.greeting_after'.tr()),
                           ],
                         ),
                       ),
@@ -222,7 +223,7 @@ class HomeScreen extends ConsumerWidget {
                                       letterSpacing: -1,
                                       height: 1)),
                               const SizedBox(height: 4),
-                              Text('KCAL LEFT',
+                              Text('home.kcal_left'.tr(),
                                   style: AppText.caption(
                                       size: 11, color: AppColors.ink3, letterSpacing: 0.6)),
                             ],
@@ -233,7 +234,7 @@ class HomeScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Eaten',
+                              Text('home.eaten'.tr(),
                                   style: AppText.body(
                                       size: 12,
                                       weight: FontWeight.w600,
@@ -256,7 +257,7 @@ class HomeScreen extends ConsumerWidget {
                               const SizedBox(height: 10),
                               Container(height: 1, color: AppColors.line),
                               const SizedBox(height: 10),
-                              Text('Remaining',
+                              Text('home.remaining'.tr(),
                                   style: AppText.body(
                                       size: 12,
                                       weight: FontWeight.w600,
@@ -284,19 +285,19 @@ class HomeScreen extends ConsumerWidget {
                     Container(height: 1, color: AppColors.line),
                     const SizedBox(height: 18),
                     MacroBar(
-                        label: 'Protein',
+                        label: 'home.protein'.tr(),
                         value: todayProtein,
                         max: targetProtein.toDouble(),
                         color: AppColors.protein),
                     const SizedBox(height: 12),
                     MacroBar(
-                        label: 'Carbs',
+                        label: 'home.carbs'.tr(),
                         value: todayCarbs,
                         max: targetCarbs.toDouble(),
                         color: AppColors.carbs),
                     const SizedBox(height: 12),
                     MacroBar(
-                        label: 'Fat',
+                        label: 'home.fat'.tr(),
                         value: todayFat,
                         max: targetFat.toDouble(),
                         color: AppColors.fat),
@@ -324,7 +325,7 @@ class HomeScreen extends ConsumerWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Expanded(
-                  child: Text("Today's plate",
+                  child: Text('home.todays_plate'.tr(),
                       style: AppText.display(
                           size: 22, weight: FontWeight.w600, letterSpacing: -0.4)),
                 ),
@@ -333,7 +334,7 @@ class HomeScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('See all',
+                      Text('common.see_all'.tr(),
                           style: AppText.body(
                               size: 13,
                               weight: FontWeight.w600,
@@ -497,7 +498,7 @@ class _WaterCard extends StatelessWidget {
     if (pct >= 0.75) return "Almost there — keep going!";
     if (pct >= 0.5) return "Halfway done. Sip on!";
     if (pct >= 0.25) return "Good start, drink more buddy 💧";
-    return "Drink some water buddy 💧";
+    return 'home.water_buddy'.tr();
   }
 
   @override
@@ -715,10 +716,10 @@ class _MealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = switch (meal) {
-      'breakfast' => ('☀️', 'Breakfast', '7–10 AM'),
-      'lunch' => ('🥗', 'Lunch', '12–2 PM'),
-      'snack' => ('🍎', 'Snack', 'Afternoon'),
-      _ => ('🌙', 'Dinner', '6–9 PM'),
+      'breakfast' => ('☀️', 'meal.breakfast'.tr(), '7–10 AM'),
+      'lunch' => ('🥗', 'meal.lunch'.tr(), '12–2 PM'),
+      'snack' => ('🍎', 'meal.snack'.tr(), 'Afternoon'),
+      _ => ('🌙', 'meal.dinner'.tr(), '6–9 PM'),
     };
     final hasItems = entry != null && entry!.items.isNotEmpty;
 
@@ -777,7 +778,7 @@ class _MealCard extends StatelessWidget {
                       Text(
                         hasItems
                             ? entry!.items.map((i) => i.name).join(' · ')
-                            : 'Not logged yet',
+                            : 'home.not_logged_yet'.tr(),
                         style: AppText.body(
                             size: 12,
                             weight: FontWeight.w500,
@@ -875,13 +876,17 @@ class _AiTipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => CoachChatSheet(initialPrompt: text),
-      ),
+      // When the coach feature is gated off, render the tip card as a passive
+      // status banner — no tap, no chat sheet.
+      onTap: kAiChatEnabled
+          ? () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => CoachChatSheet(initialPrompt: text),
+              )
+          : null,
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
         decoration: BoxDecoration(
@@ -902,7 +907,10 @@ class _AiTipCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${appName.toUpperCase()} SAYS',
+                  Text(
+                      'home.vietcalorie_says'.tr(namedArgs: {
+                        'app': appName.toUpperCase(),
+                      }),
                       style: AppText.caption(
                           size: 10,
                           letterSpacing: 0.9,

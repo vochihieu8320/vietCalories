@@ -23,12 +23,28 @@ class AnalyzeService {
   AnalyzeService(this._dio);
 
   /// POST /api/v1/analyze with the image as multipart.
-  Future<AnalyzeResult> analyzePhoto(File image) async {
+  ///
+  /// On a failed first detection, the confirm screen surfaces a hints form;
+  /// any non-empty hint is forwarded here so the backend can re-prompt with
+  /// the user's context. Backend ignores unknown fields, so this is
+  /// safe to call even if the API hasn't shipped support yet.
+  Future<AnalyzeResult> analyzePhoto(
+    File image, {
+    String? dishNameHint,
+    String? cuisineHint,
+    String? userNote,
+  }) async {
     final form = FormData.fromMap({
       'image': await MultipartFile.fromFile(
         image.path,
         filename: image.uri.pathSegments.last,
       ),
+      if (dishNameHint != null && dishNameHint.trim().isNotEmpty)
+        'dish_name_hint': dishNameHint.trim(),
+      if (cuisineHint != null && cuisineHint.trim().isNotEmpty)
+        'cuisine_hint': cuisineHint.trim(),
+      if (userNote != null && userNote.trim().isNotEmpty)
+        'user_note': userNote.trim(),
     });
     // Vision is slow — bump timeouts just for this call.
     final res = await _dio.post<Map<String, dynamic>>(
